@@ -2,11 +2,11 @@
 
 Lean 4 proofs accompanying the paper by **Lingyong Dong**, Harbin Institute of Technology.
 
-The two main theorems characterize which lists of slice directions can occur when a perturbation of a diagonal tensor saves one slice. The first permits a separate denominator bound for each set of ordinary positions. The second allows only one distinguished position in an off-diagonal word. The examples in Section 9 explain why fixing the tensor changes the question.
+The two main theorems characterize which lists of slice directions can occur when a perturbation of a diagonal tensor saves one slice. The first permits a separate denominator bound for each set of ordinary positions. The second allows only one distinguished position in an off-diagonal word. The examples in Section 9 explain why fixing the tensor changes the question. Section 11 determines how much divisibility can be imposed on entries with several stars and when a single tensor admits two different lists of directions.
 
 ## Read the proofs
 
-Start with the [independent statements](src/Statements.lean) or the theorem index below. The entry module [AlphabetTheorems](src/AlphabetTheorems.lean) imports the results used in the paper. In particular, [ProfileTheorems](src/ProfileTheorems.lean) and [AxisTheorems](src/AxisTheorems.lean) contain the two classifications. [AxisTable](src/AxisTable.lean) removes the choice of an axis in the boundary criterion.
+Start with the [independent statements](src/Statements.lean) or the theorem index below. The entry module [RefinementTheorems](src/RefinementTheorems.lean) imports the results used in the paper. In particular, [ProfileTheorems](src/ProfileTheorems.lean) and [AxisTheorems](src/AxisTheorems.lean) contain the two classifications. [AxisTable](src/AxisTable.lean) removes the choice of an axis in the boundary criterion.
 
 ## Verify locally
 
@@ -21,7 +21,7 @@ python3 verify.py
 To select a specific executable, set the environment variable `LEAN` to its absolute path. The verifier copies the sources into a new temporary directory, checks where each import resolves and compiles with `--trust=0 -DwarningAsError=true`. A successful run reports
 
 ```text
-Verified 96 modules, 48 statement checks and 550 theorem audits.
+Verified 123 modules, 56 statement checks and 651 theorem audits.
 ```
 
 [Audit.lean](src/Audit.lean) queries the axioms of every public theorem in the entry module and its import closure. The allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. The statement checks elaborate separate formulations of the paper's assertions against those theorems.
@@ -49,3 +49,15 @@ The names below are in namespace `Layer`. Paper axes start at 1. Lean axes start
 | Proposition 7, all shortest lists and the ranks of two lifts | [`axisFixedMinimum`](src/AxisWitness.lean#L126), [`axisFixedDirections`](src/AxisRigid.lean#L167), [`axisFixedFull`](src/AxisWitness.lean#L140), [`axisSameResidue`](src/AxisWitness.lean#L181) |
 | Order-three counterexample in Section 9 | [`fixedPureWitness`](src/FixedWitness.lean#L156), [`twoSectionsObstruct`](src/FixedObstruction.lean#L74), [`fixedPureThree`](src/ProfileTheorems.lean#L199) |
 | Order-four counterexample in Section 9 | [`fourObstruction`](src/FixedFour.lean#L26), [`fixedFour`](src/FixedFour.lean#L256), [`fixedFourSameM`](src/ProfileTheorems.lean#L242) |
+| Proposition 8, intermediate divisibility | [`midDirections`](src/MidTheorems.lean#L89), [`midNecessary`](src/MidLower.lean#L72), [`midSufficient`](src/MidTheorems.lean#L23) |
+| Both endpoints and the jump for one active budget equal to the precision and all others zero | [`midIntegral`](src/RefinementEndpoints.lean#L11), [`midPure`](src/RefinementEndpoints.lean#L16), [`midLaw`](src/RefinementLaw.lean#L12), [`midOnePeak`](src/RefinementLaw.lean#L27) |
+| Proposition 9, two lists on one tensor | [`jointDirections`](src/JointTheorems.lean#L27), [`jointGeometry`](src/JointGeo.lean#L11), [`JointBox.localRoot`](src/JointLocal.lean#L63), [`jointPatch`](src/JointPatch.lean#L189) |
+| Common construction, third list and finite arithmetic test | [`jointBuild`](src/JointBuild.lean#L151), [`jointTriple`](src/JointTheorems.lean#L39), [`jointFinite`](src/RefinementTheorems.lean#L16) |
+
+### Checking Section 11
+
+For Proposition 8, `MidSupport` applies the multiple-star condition to $M=Z+G$. The threshold in `midDirections` uses natural-number subtraction, so the last difference is its positive part. The active axes form a list of distinct elements of length $d-1$. Only their budgets are capped at $h$. The parameter $l$ is any axis attaining the least active budget. The theorem `midLaw` includes $b=0$ and its exceptional case.
+
+For Proposition 9, `jointDirections` quantifies the two lists over one tensor. Its proof derives the projected section equations from the decompositions and lifts the resulting local congruences to an integer root. The Lean proof combines local solutions using idempotents modulo $m^h$. The paper gives the corresponding prime-power argument. The formal criterion ends at the integer congruence. The subsequent characterization of its solutions by prime factors is proved in the paper.
+
+The final examples in [Statements.lean](src/Statements.lean) check the common witness at modulus 7 and its impossibility at modulus 9, with all budgets equal to $h$.

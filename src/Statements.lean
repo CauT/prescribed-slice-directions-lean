@@ -1,4 +1,4 @@
-import AlphabetTheorems
+import RefinementTheorems
 
 /- Statement audit. Work directly on M = Z + G, expose the two quantifiers
 over tensors, and spell out the numerical branches at the call sites. -/
@@ -634,3 +634,84 @@ example (c : Fin 4) (H : Four) (mask : single 2 14 (cornerCaps 14) c H)
   ringCornerOdd mask rep
 
 end RingAudit
+
+/- Literal tests for Section 11. In the common-witness assertions the
+same Z occurs in both or all three lists. -/
+namespace RefinementAudit
+open ProfileAudit
+variable {K : Type} [Add K] [Mul K] [Sub K] [OfNat K 0] [OfNat K 1] [Laws K]
+variable {z : Int → K} {m : Int} {b h d : Nat} {a : Fin d → Nat}
+variable {slots : List (Fin d)} {w l : Fin d}
+
+def middle (z : Int → K) (m : Int) (a : Fin d → Nat) (b h : Nat) (c : Fin d)
+    (Z G : Tensor (Fin d) (Fin d) K) : Prop :=
+  (∀ y, ∃ k : Int, G y = z (m^h*k)) ∧
+  (∀ x, Z (fun _ => x) + G (fun _ => x) = 1) ∧
+  ∀ y, ∀ i j, y i ≠ y j → Z y + G y ≠ 0 →
+    ((∃ i, y i = c) ∧ (∀ i, y i = c → ∀ t, t ≠ c → ¬ (∀ j, j ≠ i → y j = t))) ∧
+    (∀ k, y k = c → (∀ r, r ≠ k → y r ≠ c) →
+      ∃ p : Int, z (m ^ a k) * (Z y + G y) = z p) ∧
+    (¬ (∃ i, y i = c ∧ ∀ j, j ≠ i → y j ≠ c) → ∃ p : Int, Z y + G y = z (m^b*p))
+
+example (hz : IntegerMap z) (hm : 2 ≤ m) (hd : 4 ≤ d) (hb : 1 ≤ b) (bh : b ≤ h)
+    (nd : slots.Nodup) (len : slots.length = d-1) (out : w ∉ slots)
+    (hl : l ∈ slots) (least : ∀ i ∈ slots, a l ≤ a i)
+    (cap : ∀ i ∈ slots, a i ≤ h) (c : Fin d) :
+    let U := slots.foldr (fun i t => max (a i) t) 0
+    (∃ Z G, middle z m a b h c Z G ∧ ordered slots Z) ↔
+      (d-1)*h - total a slots + (a l + U + b - h) ≤ a w :=
+  midDirections hz hm hd hb bh nd len out hl least (axisMax_le.mpr cap) c
+
+example (hz : IntegerMap z) (hm : 2 ≤ m) (hd : 4 ≤ d) (hh : 1 ≤ h) (bh : b ≤ h)
+    (nd : slots.Nodup) (len : slots.length = d-1) (out : w ∉ slots)
+    (hl : l ∈ slots) (least : ∀ i ∈ slots, a l ≤ a i)
+    (cap : ∀ i ∈ slots, a i ≤ h) (c : Fin d) :
+    let U := slots.foldr (fun i t => max (a i) t) 0
+    (∃ Z G, middle z m a b h c Z G ∧ ordered slots Z) ↔
+      (b = 0 ∧ U = h) ∨ (d-1)*h - total a slots + (a l + U + b - h) ≤ a w :=
+  midLaw hz hm hd hh bh nd len out hl least (axisMax_le.mpr cap) c
+
+example (hz : IntegerMap z) (hm : 2 ≤ m) (hd : 4 ≤ d) (hh : 1 ≤ h) (bh : b ≤ h)
+    (nd : slots.Nodup) (len : slots.length = d-1) (out : w ∉ slots)
+    {u : Fin d} (hu : u ∈ slots) (peak : a u = h)
+    (others : ∀ j ∈ slots, j ≠ u → a j = 0) (c : Fin d) :
+    (∃ Z G, middle z m a b h c Z G ∧ ordered slots Z) ↔
+      b = 0 ∨ (d-2)*h + b ≤ a w :=
+  midOnePeak hz hm hd hh bh nd len out hu peak others c
+
+example (hz : IntegerMap z) (hm : 2 ≤ m) (hh : 1 ≤ h)
+    (hd : 3 ≤ d) (c : Fin d) (Z : Tensor (Fin d) (Fin d) K) :
+    (∃ G, middle z m a h h c Z G) ↔ ∃ G, AxisAudit.words z m a h c Z G := by
+  simp only [AxisAudit.literal (z:=z) hd]
+  exact midPure hz hm hh
+
+example (hz : IntegerMap z) (hm : 2 ≤ m) (hh : 1 ≤ h)
+    (a : Fin 3 → Nat) (cap : ∀ i, a i ≤ h) (c : Fin 4) :
+    (∃ Z G, AxisAudit.words z m a h c Z G ∧ ordered [0,0,1] Z ∧ ordered [0,1,1] Z) ↔
+      (∀ i, a i = h) ∧ ∃ t : Int, m^h ∣ t*t-t+1 := by
+  simp only [AxisAudit.literal (z:=z) (d:=3) (by decide)]
+  exact jointDirections hz hm hh cap c
+
+example (hz : IntegerMap z) (hm : 2 ≤ m) (hh : 1 ≤ h)
+    (a : Fin 3 → Nat) (cap : ∀ i, a i ≤ h) (c : Fin 4) :
+    (∃ Z G, AxisAudit.words z m a h c Z G ∧ ordered [0,0,1] Z ∧ ordered [0,1,1] Z ∧
+      ordered [0,1,2] Z) ↔ (∀ i, a i = h) ∧ ∃ t : Int, m^h ∣ t*t-t+1 := by
+  simp only [AxisAudit.literal (z:=z) (d:=3) (by decide)]
+  exact jointTriple hz hm hh cap c
+
+example (hz : IntegerMap z) (c : Fin 4) :
+    ∃ Z G, AxisAudit.words (d:=3) z 7 (fun _ => 1) 1 c Z G ∧ ordered [0,0,1] Z ∧ ordered [0,1,1] Z := by
+  simp only [AxisAudit.literal (z:=z) (d:=3) (by decide)]
+  exact (jointFinite (m:=7) (h:=1) (a:=fun _ => 1) hz (by decide) (by decide) (fun _ => Nat.le_refl _) c
+    (q:=6) (by decide)).mpr ⟨fun _ => rfl,3,by decide⟩
+
+example (hz : IntegerMap z) (c : Fin 4) :
+    ¬ ∃ Z G, AxisAudit.words (d:=3) z 3 (fun _ => 2) 2 c Z G ∧ ordered [0,0,1] Z ∧ ordered [0,1,1] Z := by
+  simp only [AxisAudit.literal (z:=z) (d:=3) (by decide)]
+  intro existsBoth
+  have e := (jointFinite (m:=3) (h:=2) (a:=fun _ => 2) hz (by decide) (by decide) (fun _ => Nat.le_refl _) c
+    (q:=8) (by decide)).mp existsBoth
+  obtain ⟨t,ht⟩ := e.2
+  exact (by decide : ∀ t : Fin 9, t*t + residue 8 1 ≠ t) t ht
+
+end RefinementAudit

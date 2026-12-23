@@ -81,14 +81,14 @@ def build(lean, work):
             declarations.update(namespaces[0] + "." + t for t in THEOREM.findall(source))
         built.add(name)
 
-    compile_module("AlphabetTheorems")
+    compile_module("RefinementTheorems")
     count = len(built)
     compile_module("Statements")
     compile_module("Audit")
     if built != {p.stem for p in SRC.glob("*.lean")}:
         raise SystemExit("The import graph does not cover every source file.")
     examples = len(re.findall(r"^example\b", (work / "Statements.lean").read_text(encoding="utf-8"), re.M))
-    if (count, examples, len(declarations)) != (96, 48, 550):
+    if (count, examples, len(declarations)) != (123, 56, 651):
         raise SystemExit("Unexpected coverage for the paper revision.")
     print(f"Verified {count} modules, {examples} statement checks and {len(declarations)} theorem audits.")
 
